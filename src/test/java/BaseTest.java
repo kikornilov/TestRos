@@ -8,6 +8,8 @@ import java.net.URL;
 import java.time.Duration;
 import org.openqa.selenium.By;
 import org.openqa.selenium.remote.DesiredCapabilities;
+
+import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.*;
 
 
@@ -29,7 +31,7 @@ public class BaseTest {
         DesiredCapabilities caps = new DesiredCapabilities();
 
         caps.setCapability("platformName", "Android");
-        caps.setCapability("deviceName", "Test");
+        caps.setCapability("deviceName", "RZ8NB10P8BF");
         caps.setCapability("automationName", "UiAutomator2");
 
         caps.setCapability("appPackage", appPackage);
@@ -40,7 +42,7 @@ public class BaseTest {
 
 
         driver = new AndroidDriver(
-                new URL("http://127.0.0.1:4723/wd/hub"),
+                new URL("http://127.0.0.1:4723"),
                 caps
         );
 
@@ -51,7 +53,7 @@ public class BaseTest {
         try {
             // Ждём до 15 секунд появления кнопки
             SelenideElement skipButton = $(By.xpath("//*[@text='Skip']"))
-                    .shouldBe(Condition.visible, Duration.ofSeconds(15));
+                    .shouldBe(visible, Duration.ofSeconds(15));
 
             if (skipButton.isDisplayed()) {
                 skipButton.click();
@@ -117,11 +119,11 @@ public class BaseTest {
 
 
     public String counterHints() {
-        SelenideElement hintsBlock = $x("//android.widget.TextView[@text='Ваши подсказки']/..");
-        SelenideElement numberElement = hintsBlock.$x(".//android.widget.TextView[2]");
-        String hintsCount = numberElement.getText();
-        System.out.println("Количество подсказок: " + hintsCount);
-        return hintsCount;
+        SelenideElement numberElement = $x(
+                "//android.widget.TextView[@text='Ваши подсказки']/following-sibling::android.view.View/android.widget.TextView"
+        ).shouldBe(visible, Duration.ofSeconds(10));
+
+        return numberElement.getText();
     }
 
     @AfterEach

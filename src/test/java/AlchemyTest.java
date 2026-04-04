@@ -17,19 +17,17 @@ public class AlchemyTest extends BaseTest {
                 .shouldBe(Condition.visible, Duration.ofSeconds(15))
                 .click();
 
-        // переменные для подсчета подсказок
+
+        // Добавить подсказку
+        $x("//android.view.View/android.view.View/android.view.View/android.view.View[1]/android.view.View[1]/android.widget.Button")
+                .shouldBe(Condition.visible, Duration.ofSeconds(15))
+                .click();
+
+        // Записываем количество подсказок на момент входа
+        var beforeAdd = counterHints();
+        var numBeforeAdd = Integer.parseInt(beforeAdd);
 
         for(int i = 0; i < 4; i++) {
-            // Записываем количество подсказок на момент входа
-            var beforeAdd = counterHints();
-            var numBeforeAdd = Integer.parseInt(beforeAdd);
-
-
-            // Добавить подсказку
-            $x("//android.view.View/android.view.View/android.view.View/android.view.View[1]/android.view.View[1]/android.widget.Button")
-                    .shouldBe(Condition.visible, Duration.ofSeconds(15))
-                    .click();
-
             // Ждем пока прогрузится кнопка "Смотреть"
             System.out.println("Начало паузы");
             Thread.sleep(12000); // пауза 12 секунды
