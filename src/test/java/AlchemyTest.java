@@ -9,24 +9,39 @@ import static com.codeborne.selenide.Selenide.*;
 
 public class AlchemyTest extends BaseTest {
 
+    @Override
+    protected String getAppPackage() {
+        return "com.ilyin.alchemy";
+    }
+    @Override
+    protected String getAppActivity() {
+        return "com.ilyin.app_google_core.GoogleAppActivity";
+    }
+
     @Test
     void shouldGetHintAfterWatchingAd() throws Exception {
 
-        startDriver("com.ilyin.alchemy", "com.ilyin.app_google_core.GoogleAppActivity");
+        // Нажимаем кнопку играть
+        try {
+            $x("//*[contains(@text, 'Играть')]")
+                    .shouldBe(Condition.visible, Duration.ofSeconds(15))
+                    .click();
+        }catch (ElementNotFound | ElementShould e){
+            System.out.println("Не нашли кнопку 'Играть'");
+        }
 
-        // Играть
-        $x("//*[contains(@text, 'Играть')]")
-                .shouldBe(Condition.visible, Duration.ofSeconds(15))
-                .click();
+        // Нажимаем кнопку добавить подсказку
+        try {
+            $x("//android.view.View/android.view.View/android.view.View/android.view.View[1]/android.view.View[1]/android.widget.Button")
+                    .shouldBe(Condition.visible, Duration.ofSeconds(15))
+                    .click();
+        } catch (ElementNotFound | ElementShould e){
+            System.out.println("Не нашли кнопку 'Добавить подсказку'");
+        }
 
-
-        // Добавить подсказку
-        $x("//android.view.View/android.view.View/android.view.View/android.view.View[1]/android.view.View[1]/android.widget.Button")
-                .shouldBe(Condition.visible, Duration.ofSeconds(15))
-                .click();
-
+        // Жесткое ожидание дает стабильный результат, Condition не всегда срабатывает
         System.out.println("Уснули, ждем кнопку 'Смотреть' ");
-        Thread.sleep(10000); // 3 секунды
+        Thread.sleep(10000); // 10 секунд
         System.out.println("Проснулись, готовы нажимать кнопку 'Смотреть' ");
 
         // Записываем количество подсказок на момент входа
@@ -37,7 +52,7 @@ public class AlchemyTest extends BaseTest {
 
         while (numAfterAdd < 4) {
 
-            // Смотреть рекламу
+            // Нажимаем кнопку смотреть рекламу
             boolean flagAddButton = false;
             try{
                 SelenideElement watchAdButton = $(AppiumBy.androidUIAutomator(

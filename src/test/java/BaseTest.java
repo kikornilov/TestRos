@@ -7,9 +7,9 @@ import io.appium.java_client.android.AndroidDriver;
 import org.junit.jupiter.api.AfterEach;
 import java.net.URL;
 import java.time.Duration;
+import org.junit.jupiter.api.BeforeEach;
 import org.openqa.selenium.By;
 import org.openqa.selenium.remote.DesiredCapabilities;
-
 import static com.codeborne.selenide.Condition.visible;
 import static com.codeborne.selenide.Selenide.*;
 
@@ -24,25 +24,33 @@ closeAd() - требует более эффективного решения
 public class BaseTest {
 
     protected AndroidDriver driver;
+    protected String getAppPackage() {
+        return null;
+    }
+    protected String getAppActivity() {
+        return null;
+    }
+
+    @BeforeEach
+    void setUp() throws Exception {
+        startDriver(getAppPackage(), getAppActivity());
+    }
+
     protected void startDriver(String appPackage, String appActivity) throws Exception {
         DesiredCapabilities caps = new DesiredCapabilities();
 
         caps.setCapability("platformName", "Android");
         caps.setCapability("deviceName", "RZ8NB10P8BF");
         caps.setCapability("automationName", "UiAutomator2");
-
         caps.setCapability("appPackage", appPackage);
         caps.setCapability("appActivity", appActivity);
-
         caps.setCapability("appWaitActivity", "*");
         caps.setCapability("noReset", true);
-
 
         driver = new AndroidDriver(
                 new URL("http://127.0.0.1:4723"),
                 caps
         );
-
         WebDriverRunner.setWebDriver(driver);
     }
 
@@ -51,7 +59,6 @@ public class BaseTest {
             // Ждём до 15 секунд появления кнопки
             SelenideElement skipButton = $(By.xpath("//*[@text='Skip']"))
                     .shouldBe(visible, Duration.ofSeconds(15));
-
             if (skipButton.isDisplayed()) {
                 skipButton.click();
                 System.out.println("Кнопка Skip нажата");
@@ -62,15 +69,14 @@ public class BaseTest {
         }
     }
 
+    // Метод закрытия рекламы
     public void closeAd() {
         System.out.println("Пробуем закрыть рекламу...");
 
         boolean adFound = true; // флаг, есть ли реклама
-
         while (adFound) {
             adFound = false; // по умолчанию считаем, что рекламы нет
             boolean flagSkipButton = false;
-
             // Попробуем кнопку "Skip"
             try {
                 SelenideElement skipButton = $x("//*[contains(translate(@text,'SKIP','skip'),'skip')" +
@@ -93,7 +99,6 @@ public class BaseTest {
                             "//android.widget.RelativeLayout[@content-desc='pageIndex: %d']/android.widget.FrameLayout/android.widget.FrameLayout/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup[2]/android.view.ViewGroup[1]/android.view.ViewGroup[2]/android.view.ViewGroup[2]/android.widget.ImageView",
                             pageIndex
                     );
-
                     SelenideElement closeButton = $x(xpath);
                     closeButton.shouldBe(visible, Duration.ofSeconds(5));
                     closeButton.click();
@@ -156,23 +161,20 @@ public class BaseTest {
                     closeTextButton.shouldBe(visible, Duration.ofSeconds(5));
                     closeTextButton.click();
                     System.out.println("Реклама закрыта кнопкой 'X'.");
-                    adFound = true; // реклама была, цикл повторится
                 } catch (ElementNotFound | ElementShould e) {
                     // X не найден — ничего не делаем
                     System.out.println("Кнопка 'Х' не найдена.");
                 }
             }
         }
-
         System.out.println("Рекламы больше нет, продолжаем тест.");
     }
 
-
+    // Метод подсчета подсказок
     public String counterHints() {
         SelenideElement numberElement = $x(
                 "//android.widget.TextView[@text='Ваши подсказки']/following-sibling::android.view.View/android.widget.TextView"
         ).shouldBe(visible, Duration.ofSeconds(10));
-
         return numberElement.getText();
     }
 

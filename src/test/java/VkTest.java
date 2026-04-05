@@ -1,6 +1,5 @@
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.SelenideElement;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
 import java.time.Duration;
@@ -8,11 +7,19 @@ import static com.codeborne.selenide.Selenide.*;
 
 public class VkTest extends BaseTest {
 
-
+    @Override
+    protected String getAppPackage() {
+        return "com.vk.vkvideo";
+    }
+    @Override
+    protected String getAppActivity() {
+        return "com.vk.video.screens.main.MainActivity";
+    }
 
     @Test
     void shouldOpenMainScreen() throws Exception {
-        startDriver("com.vk.vkvideo", "com.vk.video.screens.main.MainActivity");
+
+        // Пропускаем окно авторизации
         skipAuthorizationIfPresent();
 
         // Находим первый видео элемент
