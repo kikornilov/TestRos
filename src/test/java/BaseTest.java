@@ -1,7 +1,8 @@
 import com.codeborne.selenide.Condition;
 import com.codeborne.selenide.SelenideElement;
 import com.codeborne.selenide.WebDriverRunner;
-import io.appium.java_client.AppiumBy;
+import com.codeborne.selenide.ex.ElementNotFound;
+import com.codeborne.selenide.ex.ElementShould;
 import io.appium.java_client.android.AndroidDriver;
 import org.junit.jupiter.api.AfterEach;
 import java.net.URL;
@@ -17,11 +18,7 @@ import static com.codeborne.selenide.Selenide.*;
 Базовый класс в который выделил подключение к мобилке и методы для VkTest
 и AlchemyTest
 
-closeAdByCenter() вызвала много трудностей, пробовал разные методы поиска кнопки
-у рекламы в приложении Alchemy.. Решил оставить в таком виде. Требует доработки.
-
-Настройка среды для написания тестов съела много времени. Не оформил аннотацию.
-Но постарался выолнить весь функционал.
+closeAd() - требует более эффективного решения
  */
 
 public class BaseTest {
@@ -65,56 +62,109 @@ public class BaseTest {
         }
     }
 
-    public void closeAdByCenter() throws InterruptedException {
-        long start = System.currentTimeMillis();
-        long timeout = 30000; // максимум 30 секунд на рекламу
+    public void closeAd() {
+        System.out.println("Пробуем закрыть рекламу...");
 
-        AndroidDriver driver = (AndroidDriver) WebDriverRunner.getWebDriver();
+        boolean adFound = true; // флаг, есть ли реклама
 
-        while (System.currentTimeMillis() - start < timeout) {
+        while (adFound) {
+            adFound = false; // по умолчанию считаем, что рекламы нет
+            boolean flagSkipButton = false;
+
+            // Попробуем кнопку "Skip"
             try {
-                // Ищем все ImageView и View
-                SelenideElement closeButton = $$(AppiumBy.className("android.widget.ImageView"))
-                        .stream()
-                        .filter(e -> e.isDisplayed())
-                        .findFirst()
-                        .orElse(null);
-
-                if (closeButton == null) {
-                    closeButton = $$(AppiumBy.className("android.view.View"))
-                            .stream()
-                            .filter(e -> e.isDisplayed())
-                            .findFirst()
-                            .orElse(null);
-                }
-
-                if (closeButton != null) {
-                    // Берем координаты и размеры
-                    int x = closeButton.getLocation().getX();
-                    int y = closeButton.getLocation().getY();
-                    int width = closeButton.getSize().getWidth();
-                    int height = closeButton.getSize().getHeight();
-
-                    // Считаем центр
-                    int centerX = x + width / 2;
-                    int centerY = y + height / 2;
-
-                    // Кликаем по центру через TouchAction
-                    actions()
-                            .moveByOffset(centerX, centerY)
-                            .click()
-                            .perform();
-
-                    System.out.println("Кликнули по центру кнопки закрытия рекламы!");
-                    break;
-                }
-
-            } catch (Exception ignored) {
-                // игнорируем StaleElementReferenceException
+                SelenideElement skipButton = $x("//*[contains(translate(@text,'SKIP','skip'),'skip')" +
+                        "or contains(translate(@resource-id,'SKIP','skip'),'skip')" +
+                        "or contains(translate(@content-desc,'SKIP','skip'),'skip')]");
+                skipButton.shouldBe(visible, Duration.ofSeconds(40));
+                skipButton.click();
+                System.out.println("Реклама скипнута кнопкой 'Skip'.");
+                adFound = true; // реклама была, цикл повторится
+                flagSkipButton = true;
+            } catch (ElementNotFound | ElementShould e) {
+                // Skip не найден — ничего не делаем
+                System.out.println("Кнопка 'Skip' не найдена.");
             }
 
-            Thread.sleep(1000); // ждём 1 секунду перед новой попыткой
+            for (int pageIndex = 1; pageIndex <= 3; pageIndex++) {
+                try {
+                    // Формируем универсальный XPath для кнопки "X" на разных страницах
+                    String xpath = String.format(
+                            "//android.widget.RelativeLayout[@content-desc='pageIndex: %d']/android.widget.FrameLayout/android.widget.FrameLayout/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup[2]/android.view.ViewGroup[1]/android.view.ViewGroup[2]/android.view.ViewGroup[2]/android.widget.ImageView",
+                            pageIndex
+                    );
+
+                    SelenideElement closeButton = $x(xpath);
+                    closeButton.shouldBe(visible, Duration.ofSeconds(5));
+                    closeButton.click();
+                    System.out.println("Реклама закрыта 'X' на странице " + pageIndex + ".");
+                    adFound = true; // реклама была, цикл повторится
+                } catch (ElementNotFound | ElementShould e) {
+                    // Кнопка 'X' не найдена на текущей странице, продолжаем искать на других
+                    System.out.println("Кнопка 'Х' не найдена на странице " + pageIndex + ".");
+                }
+            }
+
+            try {
+                SelenideElement skipButton = $x("//android.widget.RelativeLayout[@content-desc='pageIndex: 3']/android.widget.FrameLayout/android.widget.FrameLayout/android.view.ViewGroup/android.view.ViewGroup/android.view.ViewGroup[1]/android.widget.ImageView");
+                skipButton.shouldBe(visible, Duration.ofSeconds(5));
+                skipButton.click();
+                System.out.println("Реклама закрыта 'X'.");
+                adFound = true; // реклама была, цикл повторится
+            } catch (ElementNotFound | ElementShould e) {
+                // Х не найден — ничего не делаем
+                System.out.println("Кнопка 'Х' не найдена.");
+            }
+
+            // Попробуем еще раз найти кнопку "Skip"
+            if (!flagSkipButton){
+                try {
+                    SelenideElement skipButton = $x("//*[contains(translate(@text,'SKIP','skip'),'skip')" +
+                            "or contains(translate(@resource-id,'SKIP','skip'),'skip')" +
+                            "or contains(translate(@content-desc,'SKIP','skip'),'skip')]");
+                    skipButton.shouldBe(visible, Duration.ofSeconds(7))
+                            .shouldBe(Condition.enabled, Duration.ofSeconds(7))
+                            .shouldBe(Condition.clickable, Duration.ofSeconds(7))
+                            .click();
+                    System.out.println("Реклама скипнута кнопкой 'Skip'.");
+                    adFound = true; // реклама была, цикл повторится
+                    flagSkipButton = true;
+                } catch (ElementNotFound | ElementShould e) {
+                    // Skip не найден — ничего не делаем
+                    System.out.println("Кнопка 'Skip' не найдена.");
+                }
+            }
+
+            // Попробуем кнопку "X"
+            boolean xFlagButton = false;
+            try {
+                SelenideElement closeTextButton = $x("//*[contains(translate(@resource-id,'CLOSE','close'),'close')" +
+                        "or contains(translate(@content-desc,'CLOSE','close'),'close')]");
+                closeTextButton.shouldBe(visible, Duration.ofSeconds(5));
+                closeTextButton.click();
+                System.out.println("Реклама закрыта кнопкой 'X'.");
+                xFlagButton = true;
+                adFound = true; // реклама была, цикл повторится
+            } catch (ElementNotFound | ElementShould e) {
+                // X не найден — ничего не делаем
+                System.out.println("Кнопка 'Х' не найдена.");
+            }
+            if (xFlagButton){
+                try {
+                    SelenideElement closeTextButton = $x("//*[contains(translate(@resource-id,'CLOSE','close'),'close')" +
+                            "or contains(translate(@content-desc,'CLOSE','close'),'close')]");
+                    closeTextButton.shouldBe(visible, Duration.ofSeconds(5));
+                    closeTextButton.click();
+                    System.out.println("Реклама закрыта кнопкой 'X'.");
+                    adFound = true; // реклама была, цикл повторится
+                } catch (ElementNotFound | ElementShould e) {
+                    // X не найден — ничего не делаем
+                    System.out.println("Кнопка 'Х' не найдена.");
+                }
+            }
         }
+
+        System.out.println("Рекламы больше нет, продолжаем тест.");
     }
 
 
